@@ -3,6 +3,7 @@ import { PRESETS, LEVELS, DEFAULT_LEVEL } from "./sources/presets.js";
 import { createHost, roomCode, savedHost, clearSavedHost } from "./host.js";
 import { createTeamClient, savedTeam, clearSavedTeam } from "./team.js";
 import { hasRemote } from "./net/transport.js";
+import { createStats, roundDown } from "./net/stats.js";
 import { confetti, sadTrombone, unlockAudio } from "./fx.js";
 import { BUY_COST, CHALLENGE_COST, MAX_TOKENS, openSlot } from "./game.js";
 
@@ -26,6 +27,7 @@ const ui = {
   joining: false,
   fxKey: null, // final de partida ya festejado
   flipped: null, // carta ya dada vuelta (moderador o equipo + ronda)
+  totals: null, // partidas y canciones jugadas, para el home
 };
 
 function loadSetup() {
@@ -95,6 +97,7 @@ function homeView() {
     <h1>Tante<span>tema</span></h1>
     <p class="muted">Escuchá, adiviná el año y armá tu línea de tiempo. Un celu pone la música y cada equipo juega desde el suyo.</p>
   </header>
+  ${totalsView()}
   ${!hasRemote() ? `<p class="banner">Modo local: la sincronización entre celus no está configurada. Podés probar abriendo varias pestañas en este navegador.</p>` : ""}
   ${h || t?.teamId ? `<section class="panel"><span class="label">Partida en curso</span><div class="row">
       ${h ? `<button class="go" data-a="resumeHost">Volver a moderar ${esc(h.code)}</button>` : ""}
@@ -124,6 +127,14 @@ function homeView() {
     </ol>
   </section>
   <p class="small muted">Canciones y previews: Deezer. Años verificados con MusicBrainz.</p>`;
+}
+
+function totalsView() {
+  const t = ui.totals;
+  if (!t?.games) return "";
+  const n = (x) => x.toLocaleString("es-UY");
+  const songs = roundDown(t.songs);
+  return `<p class="totals"><b>${n(t.games)}</b> ${t.games === 1 ? "partida jugada" : "partidas jugadas"} entregando diversión con ${songs < t.songs ? "más de " : ""}<b>${n(songs)}</b> ${t.songs === 1 ? "canción" : "canciones"}</p>`;
 }
 
 function setupView() {
@@ -488,10 +499,10 @@ function drawQr() {
 window.addEventListener("load", drawQr);
 
 /* ---------------- acciones ---------------- */
-async function startHost({ code, config, gameData, mock }) {
+async function startHost({ code, config, gameData, gameId, mock }) {
   ui.host?.close();
   ui.screen = "host";
-  ui.host = await createHost({ code, config, gameData, mock, onChange: render });
+  ui.host = await createHost({ code, config, gameData, gameId, mock, onChange: render });
   keepAwake();
   render();
 }
@@ -543,7 +554,7 @@ const A = {
   async resumeHost() {
     const h = savedHost();
     if (!h) return go("home");
-    await startHost({ code: h.code, config: h.config, gameData: h.game, mock: h.mock });
+    await startHost({ code: h.code, config: h.config, gameData: h.game, gameId: h.id, mock: h.mock });
   },
   async resumeTeam() {
     const t = savedTeam();
@@ -675,6 +686,14 @@ document.addEventListener("click", (ev) => {
 document.addEventListener("keydown", (ev) => {
   if (ev.key === "Enter" && (ev.target.id === "joinName" || ev.target.id === "joinCode")) A.join();
 });
+
+// El contador del home llega cuando llega; si falla, no se muestra.
+createStats()
+  .totals()
+  .then((t) => {
+    ui.totals = t;
+    if (ui.screen === "home") render();
+  });
 
 // Inicio: si viene ?sala=XXXX desde el QR, directo a unirse.
 if (ui.joinCode) {

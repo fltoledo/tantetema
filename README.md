@@ -26,10 +26,11 @@ Si la metadata trae un año equivocado, el moderador lo corrige después de reve
 
 ### 1. Supabase (sincronización entre celus)
 
-1. Creá un proyecto gratis en [supabase.com](https://supabase.com). No hace falta crear tablas: el juego usa solo Realtime *broadcast*.
+1. Creá un proyecto gratis en [supabase.com](https://supabase.com). La partida en sí no usa tablas: va por Realtime *broadcast*.
 2. Tocá **Connect** arriba en el proyecto (o andá a **Project Settings → API Keys**) y copiá la **Project URL** y la **publishable key** (o la `anon` key legacy; cualquiera de las dos sirve).
+3. Para el contador de partidas del home, corré [`supabase/partidas.sql`](supabase/partidas.sql) en el **SQL Editor**. Crea la tabla `partidas` (una fila por partida: fecha, modo, equipos y canciones, sin datos personales) y las funciones que la escriben y la leen. Sin esto el juego anda igual, pero no muestra el contador.
 
-La anon key es pública por diseño (termina en el navegador de todos), así que no es un secreto. Ojo: Supabase pausa los proyectos gratis después de una semana sin uso. Si se pausó, se reactiva desde el panel.
+La anon key es pública por diseño (termina en el navegador de todos), así que no es un secreto. Supabase pausa los proyectos gratis después de una semana sin uso de la base. Para evitarlo, el workflow `keepalive.yml` consulta las estadísticas cada 3 días. Si igual se pausó, se reactiva desde el panel.
 
 ### 2. Configurar el sitio
 
@@ -64,6 +65,7 @@ src/
   host.js             el celu del moderador: estado real, canciones, envía la vista a los equipos
   team.js             cliente de cada equipo
   net/transport.js    Supabase Realtime o BroadcastChannel
+  net/stats.js        contador de partidas (API REST de Supabase)
   sources/
     deezer.js         API pública de Deezer (JSONP, sin clave)
     musicbrainz.js    primera edición de cada grabación
@@ -71,6 +73,7 @@ src/
     feed.js           arma el mazo al azar y precarga canciones
     presets.js        búsquedas por país: sumá el tuyo
     mock.js           canciones fijas para desarrollo
+supabase/partidas.sql tabla y funciones del contador de partidas
 test/
 ```
 

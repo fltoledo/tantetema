@@ -7,6 +7,7 @@ import { createMusicBrainz } from "./sources/musicbrainz.js";
 import { createResolver } from "./sources/resolver.js";
 import { createFeed } from "./sources/feed.js";
 import { createMockFeed } from "./sources/mock.js";
+import { createStats } from "./net/stats.js";
 import { songKey } from "./text.js";
 
 const STORE = "tantetema.host";
@@ -30,8 +31,11 @@ export function clearSavedHost() {
   } catch {}
 }
 
-export async function createHost({ code, config, gameData = null, mock = false, onChange = () => {}, log = console.warn }) {
+export async function createHost({ code, config, gameData = null, gameId = null, mock = false, onChange = () => {}, log = console.warn }) {
   const game = gameData ? Game.restore(gameData) : new Game({ mode: config.mode, target: config.target });
+  // Identifica la partida en las estadísticas; se mantiene si el moderador recarga.
+  const id = gameId || crypto.randomUUID();
+  const stats = createStats();
   const deezer = createDeezer();
   const exclude = [];
   for (const t of game.teams) for (const c of t.cards) exclude.push(songKey(c.artist, c.title));
@@ -62,7 +66,7 @@ export async function createHost({ code, config, gameData = null, mock = false, 
 
   function persist() {
     try {
-      localStorage.setItem(STORE, JSON.stringify({ code, config, mock, game, savedAt: Date.now() }));
+      localStorage.setItem(STORE, JSON.stringify({ code, config, mock, id, game, savedAt: Date.now() }));
     } catch {}
   }
 
@@ -146,6 +150,7 @@ export async function createHost({ code, config, gameData = null, mock = false, 
     reveal() {
       game.reveal();
       broadcast();
+      if (!mock) stats.record({ id, mode: game.mode, teams: game.teams.length, songs: game.history.length + 1 });
     },
     async next() {
       await busy("Buscando la próxima canción…", async () => {
