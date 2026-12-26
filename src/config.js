@@ -1,8 +1,7 @@
 // Configuración pública del sitio.
-// La publishable key de Supabase es pública por diseño: va al navegador de todos.
-// (Nunca pongas acá la secret key ni la service_role.)
-// Si forkeás el repo, cambiá estos valores o definí las variables SUPABASE_URL y
-// SUPABASE_ANON_KEY en Settings → Secrets and variables → Actions → Variables.
-// Si quedan vacías, el juego funciona en un solo navegador (pestañas) para probar.
-export const SUPABASE_URL = "https://ofeerygfevehrbicwlil.supabase.co";
-export const SUPABASE_ANON_KEY = "sb_publishable_3_zW1dplCf0Uwhzcf7zdNA_yYd1Obn4";
+// En el sitio publicado, el workflow de deploy completa este valor con la variable ABLY_KEY
+// (Settings → Secrets and variables → Actions → Variables), así la key no queda en los commits.
+// Igual termina en el navegador de todos: tiene que ser una key que solo pueda publicar y
+// suscribirse en los canales "tantetema:*". Nunca uses la Root key.
+// Si queda vacía, el juego funciona en un solo navegador (pestañas) para probar.
+export const ABLY_KEY = "";

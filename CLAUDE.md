@@ -5,9 +5,8 @@ Juego de fiesta estilo "línea de tiempo musical": un celu modera y pone la mús
 ## Decisiones tomadas
 
 - **Sitio estático en GitHub Pages**, sin backend propio. Deploy con `.github/workflows/pages.yml` (tests → deploy).
-- **Sincronización**: Supabase Realtime *broadcast* (sin tablas). La URL y la publishable key están en `src/config.js`; son públicas por diseño. Sin config, cae a `BroadcastChannel` (pestañas del mismo navegador).
-- **Contador de partidas** (`src/net/stats.js`, `supabase/partidas.sql`): tabla `partidas` con una fila por partida (id generado por el moderador, fecha, modo, equipos, canciones). Se escribe solo por la función `registrar_partida`, que el moderador llama en cada revelación (upsert por id, así "seguir jugando" no duplica) y nunca con `?mock`. El home lee `estadisticas()`. La tabla tiene RLS sin políticas.
-- **Keepalive** (`.github/workflows/keepalive.yml`): cada 3 días consulta `estadisticas()` para que Supabase no pause el proyecto. Solo lee, no infla el contador.
+- **Sincronización**: Ably Pub/Sub, sin base de datos (`src/net/transport.js`). La key es pública en el sitio, pero limitada a publicar y suscribirse en `tantetema:*`. No se commitea: el deploy la toma de la variable `ABLY_KEY` de GitHub Actions y falla si no está. Con `src/config.js` vacío, cae a `BroadcastChannel` (pestañas del mismo navegador).
+- **Sin Supabase ni contador de partidas**: se sacaron porque el plan gratis pausa la base por inactividad y el contador existía sobre todo para evitarlo. Se evaluó Vercel: sus WebSockets necesitan un almacén externo para comunicar instancias, así que se siguió en Pages.
 - **El celu del moderador es la fuente de verdad** (`src/host.js`): corre `Game`, elige las canciones y publica `game.view({ role: "team" })`, que no incluye la canción antes de revelar. Los equipos (`src/team.js`) mandan acciones `place`, `unplace`, `challenge` y `buy`.
 - **Canciones al azar desde Deezer** (API pública, por JSONP porque no tiene CORS): búsqueda de playlists por país o estilo (`src/sources/presets.js`) más búsquedas y playlists propias del moderador. Se filtran por `rank`, versiones (en vivo, remix, karaoke), un máximo de 2 por artista y sin repetidos.
 - **El año se resuelve cruzando fuentes** (`src/sources/resolver.js`): fecha de Deezer (si el álbum no es compilado) + MusicBrainz por ISRC + MusicBrainz por artista y título → se toma el más antiguo. Si no hay dato confiable, el tema se descarta. MusicBrainz permite 1 request por segundo.
@@ -22,6 +21,6 @@ Juego de fiesta estilo "línea de tiempo musical": un celu modera y pone la mús
 
 ## Pendiente
 
-- **Probar con red real**: Deezer por JSONP, MusicBrainz por CORS y Supabase Realtime. Nunca se probaron fuera del entorno de desarrollo (allí esos servicios estaban bloqueados).
+- **Probar con red real**: Deezer por JSONP, MusicBrainz por CORS y Ably. Nunca se probaron fuera del entorno de desarrollo (allí esos servicios estaban bloqueados).
 - Verificar que los previews de Deezer reproduzcan en iOS Safari.
 - Ajustar los umbrales de `rank` en `feed.js` según cómo salgan los mazos por país.

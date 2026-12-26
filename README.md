@@ -5,7 +5,7 @@ Juego de fiesta para adivinar en qué año salió cada canción. Inspirado en lo
 - **Las canciones cambian en cada partida.** Se eligen al azar de playlists públicas de Deezer según el país o estilo que elijas (Uruguay, Argentina, Chile, México, España, Brasil, latino, internacional), o según búsquedas y playlists propias.
 - **El año se verifica.** Deezer informa la fecha del álbum, que suele estar mal en remasters y compilados (*Bohemian Rhapsody* figura como 2011). Por eso cada tema se cruza con MusicBrainz y se toma la primera edición. Si no hay un dato confiable, el tema se descarta.
 - **Sin spoilers.** El moderador escucha el preview de 30 s dentro de la app sin ver el título, o abre el tema completo en Spotify o YouTube. Los celus de los equipos no reciben la canción hasta que se revela.
-- **Es un sitio estático:** corre en GitHub Pages. La sincronización entre celus va por Supabase Realtime (plan gratis).
+- **Es un sitio estático:** corre en GitHub Pages. La sincronización entre celus va por Ably (plan gratis), sin base de datos.
 
 ## Cómo se juega
 
@@ -24,24 +24,23 @@ Si la metadata trae un año equivocado, el moderador lo corrige después de reve
 
 ## Publicarlo
 
-### 1. Supabase (sincronización entre celus)
+### 1. Ably (sincronización entre celus)
 
-1. Creá un proyecto gratis en [supabase.com](https://supabase.com). La partida en sí no usa tablas: va por Realtime *broadcast*.
-2. Tocá **Connect** arriba en el proyecto (o andá a **Project Settings → API Keys**) y copiá la **Project URL** y la **publishable key** (o la `anon` key legacy; cualquiera de las dos sirve).
-3. Para el contador de partidas del home, corré [`supabase/partidas.sql`](supabase/partidas.sql) en el **SQL Editor**. Crea la tabla `partidas` (una fila por partida: fecha, modo, equipos y canciones, sin datos personales) y las funciones que la escriben y la leen. Sin esto el juego anda igual, pero no muestra el contador.
+1. Creá una cuenta gratis en [ably.com](https://ably.com) y una app. No pide tarjeta.
+2. En la app, andá a **API Keys** y creá una key nueva **solo** con los permisos **Publish** y **Subscribe**, restringida a los canales `tantetema:*`. No uses la Root key.
 
-La anon key es pública por diseño (termina en el navegador de todos), así que no es un secreto. Supabase pausa los proyectos gratis después de una semana sin uso de la base. Para evitarlo, el workflow `keepalive.yml` consulta las estadísticas cada 3 días. Si igual se pausó, se reactiva desde el panel.
+La key termina en el navegador de todos, así que es pública. Por eso importa que tenga solo esos permisos: quien la copie puede mandar mensajes en las salas o gastar el cupo gratis, pero no administrar la cuenta. Si pasa, creá otra key y revocá la anterior.
 
 ### 2. Configurar el sitio
 
-Poné la URL y la key en `src/config.js`. Como alternativa, si no querés que queden en el código (por ejemplo, en un fork), creá las variables `SUPABASE_URL` y `SUPABASE_ANON_KEY` en **Settings → Secrets and variables → Actions → Variables**: el workflow las usa si existen.
+En el repo de GitHub, andá a **Settings → Secrets and variables → Actions → Variables** y creá la variable `ABLY_KEY` con la key. El workflow la agrega al publicar, así no queda en los commits. Si falta, el deploy falla y queda publicada la versión anterior.
 
 ### 3. GitHub Pages
 
 1. En **Settings → Pages → Source**, elegí **GitHub Actions**.
 2. Hacé push a `main`. El workflow corre los tests y publica el sitio.
 
-Si `src/config.js` queda vacío y no hay variables, el sitio funciona en **modo local**: sincroniza solo entre pestañas del mismo navegador. Sirve para probar.
+En desarrollo, `src/config.js` queda sin key y el sitio funciona en **modo local**: sincroniza solo entre pestañas del mismo navegador. Para probar con varios celus sin publicar, poné la key ahí y no la commitees.
 
 ## Desarrollo
 
@@ -53,7 +52,7 @@ npm test        # tests de la lógica del juego y de las fuentes (node:test)
 ```
 
 - `?mock` en la URL usa una lista fija de canciones, sin red (ej. `http://localhost:8080/?mock`).
-- Para probar varios celus en la misma compu, abrí una pestaña como moderador y otras como equipos. Sin Supabase configurado, se comunican por `BroadcastChannel`.
+- Para probar varios celus en la misma compu, abrí una pestaña como moderador y otras como equipos. Sin Ably configurado, se comunican por `BroadcastChannel`.
 
 ### Estructura
 
@@ -64,8 +63,7 @@ src/
   game.js             reglas del juego, sin red (testeado)
   host.js             el celu del moderador: estado real, canciones, envía la vista a los equipos
   team.js             cliente de cada equipo
-  net/transport.js    Supabase Realtime o BroadcastChannel
-  net/stats.js        contador de partidas (API REST de Supabase)
+  net/transport.js    Ably o BroadcastChannel
   sources/
     deezer.js         API pública de Deezer (JSONP, sin clave)
     musicbrainz.js    primera edición de cada grabación
@@ -73,7 +71,6 @@ src/
     feed.js           arma el mazo al azar y precarga canciones
     presets.js        búsquedas por país: sumá el tuyo
     mock.js           canciones fijas para desarrollo
-supabase/partidas.sql tabla y funciones del contador de partidas
 test/
 ```
 
