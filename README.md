@@ -87,6 +87,7 @@ Desde febrero de 2026, las apps nuevas de la API de Spotify en modo desarrollo n
 - La sala depende de que el celu del moderador esté abierto. La app pide que la pantalla no se apague, pero si el sistema la suspende, los equipos esperan hasta que vuelva.
 - Cualquiera que tenga el código de la sala puede mandar jugadas. Para un juego entre amigos alcanza.
 - La música local tiene menos popularidad en Deezer. Si con "Solo hits" salen pocas canciones, el filtro se afloja solo.
+- El plan gratis de Ably incluye 500 usuarios activos por mes. Cada navegador que entra a una sala cuenta como uno.
 - MusicBrainz permite 1 consulta por segundo, así que la primera carga de la sala tarda unos segundos mientras precarga canciones.
 
 ## Licencia

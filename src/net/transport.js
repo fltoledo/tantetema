@@ -3,14 +3,30 @@
 //  - local: BroadcastChannel entre pestañas del mismo navegador (desarrollo).
 import { ABLY_KEY } from "../config.js";
 
-const ABLY_ESM = "https://cdn.jsdelivr.net/npm/ably@2.30.0/+esm";
+// Las cuentas nuevas de Ably cobran por usuario activo y rechazan el paquete "ably" (error 40168).
+const ABLY_ESM = "https://cdn.jsdelivr.net/npm/@ably/pubsub-device@3.4.1/+esm";
 
 export const hasRemote = () => Boolean(ABLY_KEY);
+
+// Ably cuenta usuarios activos por clientId (500 por mes en el plan gratis). Es un id al azar
+// que se guarda en el navegador para que el mismo celu no cuente de nuevo en cada visita.
+function deviceId() {
+  const fresh = () => "d-" + Math.random().toString(36).slice(2) + Date.now().toString(36);
+  try {
+    let id = localStorage.getItem("tantetema.device");
+    if (!id) localStorage.setItem("tantetema.device", (id = fresh()));
+    return id;
+  } catch {
+    return fresh();
+  }
+}
 
 let clientPromise = null;
 function ablyClient() {
   if (!clientPromise) {
-    clientPromise = import(ABLY_ESM).then(({ default: Ably }) => new Ably.Realtime({ key: ABLY_KEY, echoMessages: false }));
+    clientPromise = import(ABLY_ESM).then(({ createClient }) =>
+      createClient({ key: ABLY_KEY, clientId: deviceId(), echoMessages: false }),
+    );
     // Si no se pudo bajar la librería, el próximo intento la pide de nuevo.
     clientPromise.catch(() => (clientPromise = null));
   }
